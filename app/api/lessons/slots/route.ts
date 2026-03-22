@@ -1,0 +1,21 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { getAvailableSlots } from "@/lib/ghl";
+
+export async function GET(req: NextRequest) {
+  const session = await getServerSession(authOptions);
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { searchParams } = new URL(req.url);
+  const startDate = searchParams.get("startDate");
+  const endDate = searchParams.get("endDate");
+  const calendarId = process.env.GHL_CALENDAR_ID;
+
+  if (!startDate || !endDate || !calendarId) {
+    return NextResponse.json({ slots: {} });
+  }
+
+  const slots = await getAvailableSlots(calendarId, startDate, endDate);
+  return NextResponse.json({ slots });
+}
